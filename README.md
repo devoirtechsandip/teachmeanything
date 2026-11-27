@@ -53,6 +53,12 @@ teachmeanything/
     ├── dotnet/                # Active Topic: .NET & C#
     │   └── ... (same self-contained structure)
     │
+    ├── learn-mcp/             # Active Topic: Model Context Protocol (Python)
+    │   └── ... (same self-contained structure)
+    │
+    ├── learn-skills/          # Active Topic: Agent Skills (SKILL.md)
+    │   └── ... (same self-contained structure)
+    │
     └── _template/             # Starter template for adding new topics
 ```
 

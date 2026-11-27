@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference 01: MCP Architecture &amp; Primitives | learn-mcp</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="topbar no-print">
+      <div class="topbar-nav">
+        <a href="../../../index.html" class="nav-pill">&larr; Learning Hub</a>
+        <a href="../lessons/0001-why-mcp-and-the-n-times-m-problem.html" class="nav-pill">Lesson 0001: Why MCP</a>
+      </div>
+      <button type="button" class="nav-pill" onclick="window.print()" style="cursor: pointer;">Print Cheat Sheet</button>
+    </nav>
+
+    <header class="lesson-header">
+      <div class="kicker">REFERENCE 01 &bull; QUICK REFERENCE</div>
+      <h1>MCP Architecture, Transports &amp; Python Quickstart</h1>
+      <p class="lead">
+        Compressed field reference for Model Context Protocol roles, wire transports, server primitives, and Python <code>mcp[cli]</code> setup.
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2>1. Core Topology</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Responsibility</th>
+              <th>Cardinality</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Host</strong></td>
+              <td>AI application (IDE, desktop app, agent harness) owning UX, LLM calls, and permission policy.</td>
+              <td>1 per user session</td>
+            </tr>
+            <tr>
+              <td><strong>Client</strong></td>
+              <td>Protocol connector embedded inside the Host managing capability negotiation and routing.</td>
+              <td>1 per connected Server</td>
+            </tr>
+            <tr>
+              <td><strong>Server</strong></td>
+              <td>Focused process exposing Tools, Resources, and Prompts over JSON-RPC 2.0.</td>
+              <td>M independent servers</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>2. Server Primitives (Who Controls What?)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Primitive</th>
+              <th>Control Owner</th>
+              <th>Typical Examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tools</strong></td>
+              <td>Model-controlled (with Host approval)</td>
+              <td>Run SQL query, create GitHub issue, call REST API</td>
+            </tr>
+            <tr>
+              <td><strong>Resources</strong></td>
+              <td>Application-controlled (read-only context)</td>
+              <td>Local files, schema docs, log streams via URIs</td>
+            </tr>
+            <tr>
+              <td><strong>Prompts</strong></td>
+              <td>User-controlled (explicit workflow templates)</td>
+              <td>Slash-command review template, bug-report prompt</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>3. Standard Transports (JSON-RPC 2.0)</h2>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h3><code>stdio</code> (Local)</h3>
+            <p>Host launches the MCP server as a child subprocess and exchanges newline-delimited JSON-RPC messages over standard input/output.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Streamable HTTP (Remote)</h3>
+            <p>Client connects to a network endpoint over HTTP POST/SSE, enabling shared team servers, remote auth, and multi-client scaling.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>4. Python <code>mcp[cli]</code> Preview (Covered in Phase 2)</h2>
+        <p>Official SDK (<a href="https://github.com/modelcontextprotocol/python-sdk" target="_blank" rel="noopener">modelcontextprotocol/python-sdk</a>) infers JSON schemas directly from Python type hints and docstrings:</p>
+        <pre><code>uv add "mcp[cli]"
+
+# server.py
+from mcp.server import MCPServer
+
+mcp = MCPServer("Demo")
+
+@mcp.tool()
+def add(a: int, b: int) -&gt; int:
+    """Add two integers."""
+    return a + b
+
+# Inspect interactively in browser:
+# uv run mcp dev server.py</code></pre>
+      </section>
+    </main>
+
+    <footer class="lesson-footer">
+      <p>Primary source: <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">modelcontextprotocol.io</a></p>
+    </footer>
+  </div>
+</body>
+</html>

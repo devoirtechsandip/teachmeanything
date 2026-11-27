@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference 01: SKILL.md Anatomy &amp; Lifecycle | learn-skills</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="topbar no-print">
+      <div class="topbar-nav">
+        <a href="../../../index.html" class="nav-pill">&larr; Learning Hub</a>
+        <a href="../lessons/0001-why-agent-skills-and-progressive-disclosure.html" class="nav-pill">Lesson 0001: Progressive Disclosure</a>
+      </div>
+      <button type="button" class="nav-pill" onclick="window.print()" style="cursor: pointer;">Print Cheat Sheet</button>
+    </nav>
+
+    <header class="lesson-header">
+      <div class="kicker">REFERENCE 01 &bull; QUICK REFERENCE</div>
+      <h1>SKILL.md Anatomy &amp; 3-Stage Loading Lifecycle</h1>
+      <p class="lead">
+        Compressed field reference for the Agent Skills open standard (<a href="https://agentskills.io" target="_blank" rel="noopener">agentskills.io</a>).
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2>1. Standard Skill Directory Layout</h2>
+        <pre><code>my-skill/
+├── SKILL.md            # Required: YAML frontmatter + Markdown workflow
+├── scripts/            # Optional: Python or shell helpers executed deterministically
+├── references/         # Optional: Deep docs loaded only on demand
+└── assets/             # Optional: Boilerplates, templates, static files</code></pre>
+      </section>
+
+      <section>
+        <h2>2. Minimal <code>SKILL.md</code> Schema</h2>
+        <pre><code>---
+name: my-skill
+description: Concise trigger telling the agent WHAT this skill does and WHEN to load it.
+license: Apache-2.0
+compatibility: Optional environment requirements (e.g. python3, uv)
+---
+
+# My Skill Instructions
+1. Deterministic step or script invocation (`python3 scripts/validate.py`).
+2. Edge-case guardrails and verification criteria.</code></pre>
+      </section>
+
+      <section>
+        <h2>3. Three-Stage Progressive Disclosure</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Trigger</th>
+              <th>What Enters Context</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Discovery</strong></td>
+              <td>Agent startup / folder scan</td>
+              <td>Only <code>name</code> and <code>description</code> from YAML frontmatter (~30–100 tokens).</td>
+            </tr>
+            <tr>
+              <td><strong>2. Activation</strong></td>
+              <td>Task matches <code>description</code></td>
+              <td>Full Markdown body of <code>SKILL.md</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Execution</strong></td>
+              <td>Step requires code or detail</td>
+              <td>Script stdout/stderr from <code>scripts/</code> and targeted files from <code>references/</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="lesson-footer">
+      <p>Primary sources: <a href="https://agentskills.io" target="_blank" rel="noopener">agentskills.io</a> &bull; <a href="https://github.com/agentskills/agentskills" target="_blank" rel="noopener">agentskills/agentskills</a></p>
+    </footer>
+  </div>
+</body>
+</html>

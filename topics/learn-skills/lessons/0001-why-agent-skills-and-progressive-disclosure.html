@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0001: Why Agent Skills &amp; Progressive Disclosure | learn-skills</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="topbar">
+      <div class="topbar-nav">
+        <a href="../../../index.html" class="nav-pill">&larr; Learning Hub</a>
+        <a href="../reference/01-skill-md-anatomy-and-lifecycle.html" class="nav-pill">Reference 01: SKILL.md Anatomy</a>
+      </div>
+      <span class="nav-pill">Track: learn-skills &bull; Lesson 0001</span>
+    </nav>
+
+    <header class="lesson-header">
+      <div class="kicker">LESSON 0001 &bull; MENTAL MODELS &amp; SPECIFICATION</div>
+      <h1>Why Agent Skills &amp; Progressive Disclosure</h1>
+      <p class="lead">
+        Stuffing every team convention, deployment checklist, and script into a giant system prompt degrades agent accuracy
+        and burns context tokens. <strong>Agent Skills</strong> package procedures into portable folders loaded on demand through
+        <strong>3-stage progressive disclosure</strong>.
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2>1. The Problem With Monolithic Prompts</h2>
+        <p>
+          As an agentic workflow grows, teams accumulate dozens of repeatable procedures: database migrations, PR reviews,
+          release tagging, incident triage. If all instructions live permanently in the system prompt, the model pays a massive
+          token tax on every turn and suffers from attention dilution across unrelated rules.
+        </p>
+        <p>
+          Defined by the <a href="https://agentskills.io" target="_blank" rel="noopener">Agent Skills open specification (agentskills.io)</a>
+          and detailed in <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills" target="_blank" rel="noopener">Anthropic's engineering guide</a>,
+          an Agent Skill is a directory anchored by <code>SKILL.md</code> that separates <em>lightweight discovery metadata</em> from
+          <em>full procedural instructions</em> and <em>deterministic scripts</em>.
+        </p>
+
+        <div class="callout">
+          <div class="callout-title">Core Architectural Insight</div>
+          An agent does not need to memorize every playbook at boot time. It only needs a small index of what skills exist,
+          loading full instructions solely when a task matches a skill's <code>description</code>.
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Interactive Simulator: Context Window Budget Meter</h2>
+        <p>
+          Slide the number of installed skills and active skills for the current task to compare token pressure under
+          <em>Monolithic Prompting</em> versus <em>3-Stage Progressive Disclosure</em>.
+        </p>
+
+        <div class="card">
+          <div class="sim-controls">
+            <div class="control-box">
+              <label for="installed-range">
+                <span>Installed Skills</span>
+                <strong id="installed-val">15</strong>
+              </label>
+              <input id="installed-range" type="range" min="1" max="40" value="15">
+            </div>
+            <div class="control-box">
+              <label for="active-range">
+                <span>Skills Activated This Task</span>
+                <strong id="active-val">1</strong>
+              </label>
+              <input id="active-range" type="range" min="0" max="5" value="1">
+            </div>
+            <div class="control-box">
+              <label for="ref-toggle">
+                <span>Load Extra <code>references/</code> Doc</span>
+                <strong id="ref-val">Off</strong>
+              </label>
+              <button type="button" class="btn" id="ref-toggle" style="width: 100%;">Toggle Reference Load</button>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">Monolithic System Prompt</div>
+              <div class="metric-value" id="mono-tokens" style="color: #fb7185;">37,500 tok</div>
+              <div class="bar-track"><div id="mono-bar" class="bar-fill" style="background: #fb7185; width: 60%;"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Progressive Disclosure</div>
+              <div class="metric-value" id="prog-tokens" style="color: #34d399;">2,400 tok</div>
+              <div class="bar-track"><div id="prog-bar" class="bar-fill" style="background: #34d399; width: 10%;"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Context Saved</div>
+              <div class="metric-value" id="saved-pct" style="color: #38bdf8;">94%</div>
+            </div>
+          </div>
+
+          <p id="budget-breakdown" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0;"></p>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. The Three Stages of Progressive Disclosure</h2>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h3>Stage 1: Discovery (~60 tok / skill)</h3>
+            <p>
+              At startup, the agent reads only the YAML frontmatter <code>name</code> and <code>description</code> from each
+              <code>SKILL.md</code>. It knows what capabilities exist without paying for full bodies.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>Stage 2: Activation (~1,500 tok)</h3>
+            <p>
+              When the user's request matches a skill's <code>description</code>, the agent reads the Markdown body of that
+              <code>SKILL.md</code> into active context.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>Stage 3: Execution (On-Demand)</h3>
+            <p>
+              The agent runs deterministic helper code inside <code>scripts/</code> (only observing stdout/stderr) and reads deep
+              files in <code>references/</code> or <code>assets/</code> only when needed.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>Minimal Folder Layout</h3>
+            <pre style="margin: 0.5rem 0 0;"><code>my-skill/
+├── SKILL.md      # Required
+├── scripts/      # Deterministic code
+├── references/   # Deep docs
+└── assets/       # Templates</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>4. Retrieval Practice (Check Your Grasp)</h2>
+        <p>
+          Recall the 3-stage loading boundaries from memory before moving on.
+        </p>
+        <div
+          class="card"
+          data-quiz='[
+            {
+              "prompt": "During startup Discovery across 20 installed Agent Skills, what does the agent load into its context window?",
+              "options": [
+                "Every helper script source file inside each skill folder.",
+                "Full markdown instructions and reference docs from all skills.",
+                "Only the name and description metadata from YAML frontmatter.",
+                "Compiled binary artifacts and environment secrets from local disks."
+              ],
+              "correctIndex": 2,
+              "explanation": "Discovery loads only lightweight YAML frontmatter (name and description) so dozens of skills cost minimal startup tokens."
+            },
+            {
+              "prompt": "When does an agent load the full Markdown body of a skill\u0027s SKILL.md file?",
+              "options": [
+                "Only when the user task matches that skill\u0027s description.",
+                "Before any user prompt arrives during cold agent boot.",
+                "Every single turn regardless of what the user asked.",
+                "Only after every script in the repository finishes running."
+              ],
+              "correctIndex": 0,
+              "explanation": "Activation occurs on demand when the agent matches the current task against a skill\u0027s frontmatter description."
+            },
+            {
+              "prompt": "Why do Agent Skills place deterministic validation logic inside scripts/ instead of long prose instructions?",
+              "options": [
+                "Scripts force the model to memorize large codebases upfront.",
+                "Markdown files cannot describe sequential steps to modern agents.",
+                "YAML frontmatter forbids referencing any local file path directly.",
+                "Running scripts yields reliable outputs without wasting context tokens."
+              ],
+              "correctIndex": 3,
+              "explanation": "Bundled scripts execute deterministically and return concise stdout/stderr results without loading script internals into context."
+            }
+          ]'>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lesson-footer">
+      <p>
+        <strong>Next step:</strong> Keep <a href="../reference/01-skill-md-anatomy-and-lifecycle.html">Reference 01: SKILL.md Anatomy &amp; Lifecycle</a>
+        handy, and ask your agent teacher any follow-up questions about progressive disclosure or token budgeting before moving to Lesson <code>0002</code>.
+      </p>
+    </footer>
+  </div>
+
+  <script src="../assets/quiz.js"></script>
+  <script>
+    (function () {
+      const installedRange = document.getElementById("installed-range");
+      const activeRange = document.getElementById("active-range");
+      const refToggle = document.getElementById("ref-toggle");
+      const installedVal = document.getElementById("installed-val");
+      const activeVal = document.getElementById("active-val");
+      const refVal = document.getElementById("ref-val");
+      const monoTokens = document.getElementById("mono-tokens");
+      const progTokens = document.getElementById("prog-tokens");
+      const monoBar = document.getElementById("mono-bar");
+      const progBar = document.getElementById("prog-bar");
+      const savedPct = document.getElementById("saved-pct");
+      const breakdown = document.getElementById("budget-breakdown");
+
+      let loadRef = false;
+      const META_PER_SKILL = 60;
+      const BODY_PER_SKILL = 1500;
+      const REF_TOKENS = 1000;
+      const MONO_PER_SKILL = BODY_PER_SKILL + REF_TOKENS;
+      const MAX_BUDGET = 100000;
+
+      refToggle.addEventListener("click", () => {
+        loadRef = !loadRef;
+        refVal.textContent = loadRef ? "On" : "Off";
+        refToggle.classList.toggle("is-active", loadRef);
+        render();
+      });
+
+      installedRange.addEventListener("input", render);
+      activeRange.addEventListener("input", render);
+
+      function render() {
+        const installed = Number(installedRange.value);
+        let active = Number(activeRange.value);
+        if (active > installed) {
+          active = installed;
+          activeRange.value = String(active);
+        }
+
+        installedVal.textContent = String(installed);
+        activeVal.textContent = String(active);
+
+        const mono = installed * MONO_PER_SKILL;
+        const metaCost = installed * META_PER_SKILL;
+        const bodyCost = active * BODY_PER_SKILL;
+        const refCost = active > 0 && loadRef ? active * REF_TOKENS : 0;
+        const prog = metaCost + bodyCost + refCost;
+        const saved = mono > 0 ? Math.max(0, Math.round(((mono - prog) / mono) * 100)) : 0;
+
+        monoTokens.textContent = `${mono.toLocaleString()} tok`;
+        progTokens.textContent = `${prog.toLocaleString()} tok`;
+        savedPct.textContent = `${saved}%`;
+
+        monoBar.style.width = `${Math.min(100, (mono / MAX_BUDGET) * 100)}%`;
+        progBar.style.width = `${Math.min(100, (prog / MAX_BUDGET) * 100)}%`;
+
+        breakdown.textContent =
+          `Stage 1 Discovery (${installed} × ${META_PER_SKILL} = ${metaCost.toLocaleString()} tok) + ` +
+          `Stage 2 Activation (${active} × ${BODY_PER_SKILL} = ${bodyCost.toLocaleString()} tok) + ` +
+          `Stage 3 References (${refCost.toLocaleString()} tok).`;
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

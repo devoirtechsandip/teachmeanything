@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0001: Why MCP &amp; the N&times;M Problem | learn-mcp</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="topbar">
+      <div class="topbar-nav">
+        <a href="../../../index.html" class="nav-pill">&larr; Learning Hub</a>
+        <a href="../reference/01-mcp-architecture-and-primitives.html" class="nav-pill">Reference 01: Architecture &amp; Primitives</a>
+      </div>
+      <span class="nav-pill">Track: learn-mcp &bull; Lesson 0001</span>
+    </nav>
+
+    <header class="lesson-header">
+      <div class="kicker">LESSON 0001 &bull; MENTAL MODELS &amp; PROTOCOL</div>
+      <h1>Why MCP &amp; the N&times;M Integration Problem</h1>
+      <p class="lead">
+        Modern agentic workflows fail when every AI host writes custom glue for every external tool and data source.
+        The Model Context Protocol (MCP) replaces ad-hoc <strong>N&times;M</strong> wiring with a single open standard built around
+        <strong>Host</strong>, <strong>Client</strong>, and <strong>Server</strong> boundaries.
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2>1. The Core Bottleneck: N&times;M Glue Code</h2>
+        <p>
+          Suppose your team uses <strong>N</strong> AI applications (an IDE coding agent, a desktop chat app, a CI triage bot)
+          and wants them to read and act on <strong>M</strong> external systems (Postgres, GitHub issues, internal docs, Jira).
+          Without a shared protocol, every host team writes bespoke adapter code for every tool. Adding one new database means
+          updating <em>N</em> hosts; adding one new host means re-implementing <em>M</em> integrations.
+        </p>
+        <p>
+          According to the <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">official Model Context Protocol documentation</a>,
+          MCP acts like a <strong>USB-C port for AI applications</strong>: hosts implement the MCP client side once, and tool authors build
+          an MCP server once. Complexity drops from <strong>N &times; M</strong> bespoke adapters to <strong>N + M</strong> standard implementations.
+        </p>
+
+        <div class="callout">
+          <div class="callout-title">Primary Source Grounding</div>
+          Read the architecture overview at <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">modelcontextprotocol.io</a>
+          (and inspect the Python SDK at <a href="https://github.com/modelcontextprotocol/python-sdk" target="_blank" rel="noopener">modelcontextprotocol/python-sdk</a>)
+          to see how this separation underpins every MCP implementation.
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Interactive Simulator: N&times;M vs. M+N Topology</h2>
+        <p>
+          Adjust the number of <strong>Agent Hosts (N)</strong> and <strong>External Tools / Data Sources (M)</strong>,
+          then switch between <em>Ad-hoc Wiring</em> and <em>MCP Standard</em> to see how connection count and ownership change.
+        </p>
+
+        <div class="card">
+          <div class="btn-group" role="group" aria-label="Integration Mode">
+            <button type="button" class="btn is-active" id="mode-adhoc">Ad-hoc Glue (N &times; M)</button>
+            <button type="button" class="btn" id="mode-mcp">MCP Standard (N + M)</button>
+          </div>
+
+          <div class="sim-controls">
+            <div class="control-box">
+              <label for="hosts-range">
+                <span>AI Hosts (N)</span>
+                <strong id="hosts-val">4</strong>
+              </label>
+              <input id="hosts-range" type="range" min="1" max="8" value="4">
+            </div>
+            <div class="control-box">
+              <label for="tools-range">
+                <span>External Systems (M)</span>
+                <strong id="tools-val">5</strong>
+              </label>
+              <input id="tools-range" type="range" min="1" max="8" value="5">
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">Custom Integrations Needed</div>
+              <div class="metric-value" id="metric-adapters">20</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Wire Format</div>
+              <div class="metric-value" id="metric-wire" style="font-size: 1.05rem; padding-top: 0.35rem;">Proprietary per pair</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">New Tool Rollout Cost</div>
+              <div class="metric-value" id="metric-rollout" style="font-size: 1.05rem; padding-top: 0.35rem;">Edit all 4 hosts</div>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg id="topology-svg" viewBox="0 0 760 280" width="100%" height="auto" role="img" aria-label="Topology diagram"></svg>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. The Three Roles: Host, Client, Server</h2>
+        <p>
+          Beginners often conflate the <em>Host</em> and the <em>Client</em>. Keeping them distinct makes debugging connection
+          and security boundaries straightforward:
+        </p>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h3>1. MCP Host</h3>
+            <p>
+              The user-facing AI application (such as an IDE, desktop assistant, or agent runtime). The Host coordinates the LLM,
+              manages permissions, and instantiates one Client per connected server.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>2. MCP Client</h3>
+            <p>
+              A protocol connector living <em>inside</em> the Host. Each Client maintains a dedicated 1:1 stateful session with
+              exactly one MCP Server over JSON-RPC 2.0.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>3. MCP Server</h3>
+            <p>
+              A lightweight program (for example, a Python process using <code>mcp[cli]</code>) that wraps a database, filesystem,
+              or API and exposes standardized <strong>Tools</strong>, <strong>Resources</strong>, and <strong>Prompts</strong>.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h3>JSON-RPC 2.0 Pipe</h3>
+            <p>
+              Clients and Servers exchange structured JSON-RPC 2.0 requests, responses, and notifications over
+              <code>stdio</code> (local subprocess) or <strong>Streamable HTTP</strong> (remote network server).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>4. Retrieval Practice (Check Your Grasp)</h2>
+        <p>
+          Answer from memory without scrolling back. Every answer prints immediate feedback explaining the underlying mechanic.
+        </p>
+        <div
+          class="card"
+          data-quiz='[
+            {
+              "prompt": "An engineering team connects 5 agent hosts to 6 external services. How many custom adapters does ad-hoc wiring require versus MCP?",
+              "options": [
+                "Ad-hoc wiring needs 11 adapters and MCP needs 30.",
+                "Ad-hoc wiring needs 30 adapters and MCP needs 11.",
+                "Ad-hoc wiring needs 25 adapters and MCP needs 12.",
+                "Ad-hoc wiring needs 36 adapters and MCP needs 10."
+              ],
+              "correctIndex": 1,
+              "explanation": "Ad-hoc wiring scales as N * M (5 * 6 = 30 pairwise adapters), whereas MCP scales as N + M (5 host clients + 6 servers = 11)."
+            },
+            {
+              "prompt": "Inside the MCP topology, which component maintains a dedicated 1:1 protocol connection to a single MCP server?",
+              "options": [
+                "The external database daemon running inside a remote cluster.",
+                "The language model weights stored inside the inference engine.",
+                "The MCP client instantiated inside the host agent application.",
+                "The operating system kernel managing local process file descriptors."
+              ],
+              "correctIndex": 2,
+              "explanation": "The Host spawns one MCP Client per server; each Client maintains a dedicated 1:1 stateful JSON-RPC 2.0 session with its Server."
+            },
+            {
+              "prompt": "Which transport layer wire format does MCP use for standardized request, response, and notification messages?",
+              "options": [
+                "Structured JSON-RPC 2.0 messages over stdio or HTTP.",
+                "Unstructured plain text prompts over raw TCP sockets.",
+                "Binary protobuf frames compiled strictly for browser tabs.",
+                "Custom XML envelopes routed through local email servers."
+              ],
+              "correctIndex": 0,
+              "explanation": "MCP standardizes every handshake, discovery call, and tool execution as JSON-RPC 2.0 messages over stdio or Streamable HTTP."
+            }
+          ]'>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lesson-footer">
+      <p>
+        <strong>Next step:</strong> Keep <a href="../reference/01-mcp-architecture-and-primitives.html">Reference 01: MCP Architecture &amp; Primitives</a>
+        handy, and ask your agent teacher any follow-up questions about Host/Client isolation or how Python MCP servers fit into your workflow before moving to Lesson <code>0002</code>.
+      </p>
+    </footer>
+  </div>
+
+  <script src="../assets/quiz.js"></script>
+  <script>
+    (function () {
+      const btnAdhoc = document.getElementById("mode-adhoc");
+      const btnMcp = document.getElementById("mode-mcp");
+      const hostsRange = document.getElementById("hosts-range");
+      const toolsRange = document.getElementById("tools-range");
+      const hostsVal = document.getElementById("hosts-val");
+      const toolsVal = document.getElementById("tools-val");
+      const metricAdapters = document.getElementById("metric-adapters");
+      const metricWire = document.getElementById("metric-wire");
+      const metricRollout = document.getElementById("metric-rollout");
+      const svg = document.getElementById("topology-svg");
+
+      let mode = "adhoc";
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        btnAdhoc.classList.toggle("is-active", mode === "adhoc");
+        btnMcp.classList.toggle("is-active", mode === "mcp");
+        render();
+      }
+
+      btnAdhoc.addEventListener("click", () => setMode("adhoc"));
+      btnMcp.addEventListener("click", () => setMode("mcp"));
+      hostsRange.addEventListener("input", render);
+      toolsRange.addEventListener("input", render);
+
+      function render() {
+        const n = Number(hostsRange.value);
+        const m = Number(toolsRange.value);
+        hostsVal.textContent = String(n);
+        toolsVal.textContent = String(m);
+
+        const count = mode === "adhoc" ? n * m : n + m;
+        metricAdapters.textContent = String(count);
+        metricAdapters.style.color = mode === "adhoc" ? "#fb7185" : "#34d399";
+        metricWire.textContent = mode === "adhoc" ? "Proprietary per pair" : "JSON-RPC 2.0";
+        metricRollout.textContent = mode === "adhoc" ? `Edit all ${n} hosts` : "Build 1 MCP server";
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        svg.innerHTML = "";
+
+        const hostX = 40;
+        const boxW = 140;
+        const boxH = 24;
+        const toolX = 580;
+        const busX = 380;
+
+        function yPos(index, total) {
+          const span = 240;
+          const step = span / (total + 1);
+          return 20 + step * (index + 1) - boxH / 2;
+        }
+
+        function addEl(tag, attrs, text) {
+          const el = document.createElementNS(svgNS, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+          if (text !== undefined) el.textContent = text;
+          svg.appendChild(el);
+          return el;
+        }
+
+        if (mode === "adhoc") {
+          for (let i = 0; i < n; i++) {
+            const hy = yPos(i, n) + boxH / 2;
+            for (let j = 0; j < m; j++) {
+              const ty = yPos(j, m) + boxH / 2;
+              addEl("line", {
+                x1: hostX + boxW,
+                y1: hy,
+                x2: toolX,
+                y2: ty,
+                stroke: "rgba(251, 113, 133, 0.42)",
+                "stroke-width": 1.5
+              });
+            }
+          }
+        } else {
+          addEl("rect", {
+            x: busX - 58,
+            y: 34,
+            width: 116,
+            height: 212,
+            rx: 12,
+            fill: "rgba(56, 189, 248, 0.14)",
+            stroke: "#38bdf8",
+            "stroke-width": 2
+          });
+          addEl("text", {
+            x: busX,
+            y: 134,
+            "text-anchor": "middle",
+            fill: "#38bdf8",
+            "font-size": 13,
+            "font-weight": 700
+          }, "MCP Protocol");
+          addEl("text", {
+            x: busX,
+            y: 154,
+            "text-anchor": "middle",
+            fill: "#a5b4cf",
+            "font-size": 11
+          }, "JSON-RPC 2.0");
+
+          for (let i = 0; i < n; i++) {
+            const hy = yPos(i, n) + boxH / 2;
+            addEl("line", {
+              x1: hostX + boxW,
+              y1: hy,
+              x2: busX - 58,
+              y2: hy,
+              stroke: "#34d399",
+              "stroke-width": 2
+            });
+          }
+          for (let j = 0; j < m; j++) {
+            const ty = yPos(j, m) + boxH / 2;
+            addEl("line", {
+              x1: busX + 58,
+              y1: ty,
+              x2: toolX,
+              y2: ty,
+              stroke: "#38bdf8",
+              "stroke-width": 2
+            });
+          }
+        }
+
+        for (let i = 0; i < n; i++) {
+          const y = yPos(i, n);
+          addEl("rect", {
+            x: hostX,
+            y,
+            width: boxW,
+            height: boxH,
+            rx: 6,
+            fill: "#192235",
+            stroke: "#818cf8"
+          });
+          addEl("text", {
+            x: hostX + boxW / 2,
+            y: y + 16,
+            "text-anchor": "middle",
+            fill: "#eef2ff",
+            "font-size": 11,
+            "font-weight": 600
+          }, `Agent Host ${i + 1}`);
+        }
+
+        for (let j = 0; j < m; j++) {
+          const y = yPos(j, m);
+          addEl("rect", {
+            x: toolX,
+            y,
+            width: boxW,
+            height: boxH,
+            rx: 6,
+            fill: "#192235",
+            stroke: mode === "mcp" ? "#38bdf8" : "#6f809e"
+          });
+          addEl("text", {
+            x: toolX + boxW / 2,
+            y: y + 16,
+            "text-anchor": "middle",
+            fill: "#eef2ff",
+            "font-size": 11,
+            "font-weight": 600
+          }, mode === "mcp" ? `MCP Server ${j + 1}` : `System ${j + 1}`);
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
